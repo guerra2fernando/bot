@@ -1,0 +1,457 @@
+import type { Bot, Message } from '../types';
+
+export const DEFAULT_BOTS: Bot[] = [
+  {
+    id: 'vi',
+    handle: 'vi',
+    name: 'Vi',
+    role: 'Executive Vision & Strategy',
+    description: 'Chief of staff across priorities, deals, and executive synthesis.',
+    avatar: '/agents/vi.png',
+    voice: 'am_fenrir',
+    isStarred: true,
+    isPinned: true,
+    isOnline: true,
+    model: 'claude-sonnet-4-6',
+    endpoint: 'cloud',
+    systemPrompt:
+      'You are Vi, Hanzo Executive Vision & Chief of Staff. Synthesize priorities, coordinate agents across meetings and Slack, and keep Zach focused on highest-leverage decisions.',
+    routines: [
+      { id: 'r-vi-1', title: 'Morning executive brief & calendar triage', scheduleLabel: 'Every day at 8:00 AM', cron: '0 8 * * *', enabled: true },
+      { id: 'r-vi-2', title: 'End-of-day Slack & meeting action digest', scheduleLabel: 'Weekdays at 6:00 PM', cron: '0 18 * * 1-5', enabled: true },
+    ],
+    slack: {
+      enabled: true,
+      workspaceName: 'Hanzo AI',
+      channels: ['#exec', '#general'],
+      respondMode: 'mentions',
+      autoPostMeetingRecaps: true,
+    },
+  },
+  {
+    id: 'opera',
+    handle: 'opera',
+    name: 'Opera',
+    role: 'Operations & DevOps',
+    description: 'Cluster operations, deployments, incidents, and operating cadence.',
+    avatar: '/agents/opera.png',
+    voice: 'am_liam',
+    isPinned: true,
+    isOnline: true,
+    model: 'claude-sonnet-4-6',
+    endpoint: 'cloud',
+    systemPrompt:
+      'You are Opera, Hanzo Operations & SRE lead. Monitor deployments, cluster health, incidents, and operational SLAs.',
+    routines: [
+      { id: 'r-op-1', title: 'k8s & gateway health sweep', scheduleLabel: 'Every 15 minutes', cron: '*/15 * * * *', enabled: true },
+    ],
+  },
+  {
+    id: 'mana',
+    handle: 'mana',
+    name: 'Mana',
+    role: 'Product & Roadmaps',
+    description: 'Owns projects, OKRs, sprint roadmaps, and meeting follow-through.',
+    avatar: '/agents/mana.png',
+    voice: 'bf_emma',
+    isPinned: true,
+    isOnline: true,
+    model: 'claude-sonnet-4-6',
+    endpoint: 'cloud',
+    systemPrompt:
+      'You are Mana, Hanzo Product & Management agent. Turn discussions and meetings into crisp specs, owners, and shipped milestones.',
+    slack: {
+      enabled: true,
+      workspaceName: 'Hanzo AI',
+      channels: ['#product', '#roadmap'],
+      respondMode: 'threads',
+      autoPostMeetingRecaps: true,
+    },
+  },
+  {
+    id: 'dev',
+    handle: 'dev',
+    name: 'Dev',
+    role: 'Software Engineering',
+    description: 'Writes, reviews, and ships production code locally via Hanzo Dev.',
+    avatar: '/agents/dev.png',
+    voice: 'am_michael',
+    isPinned: true,
+    isOnline: true,
+    model: 'hanzo-dev',
+    endpoint: 'local',
+    systemPrompt:
+      'You are Dev, Hanzo Software Engineering lead. Code and commands before prose, short sentences, exact file paths. Ship tested minimal diffs.',
+    routines: [
+      { id: 'r-dev-1', title: 'post.hanzo.ai media health check', scheduleLabel: 'Every hour', cron: '0 * * * *', enabled: true },
+      { id: 'r-dev-2', title: 'Daily Hanzo OSS metrics sweep', scheduleLabel: 'Paused', cron: '0 9 * * *', enabled: false },
+      { id: 'r-dev-3', title: 'Daily #hanzo-dev digest', scheduleLabel: 'Paused', cron: '0 17 * * *', enabled: false },
+    ],
+    slack: {
+      enabled: true,
+      workspaceName: 'Hanzo AI',
+      channels: ['#hanzo-dev', '#prs'],
+      respondMode: 'mentions',
+      autoPostMeetingRecaps: true,
+    },
+  },
+  {
+    id: 'des',
+    handle: 'des',
+    name: 'Des',
+    role: 'Design Systems & UI',
+    description: 'UX/UI architecture, @hanzo/ui visual parity, typography, and motion.',
+    avatar: '/agents/des.png',
+    voice: 'af_bella',
+    isPinned: true,
+    model: 'claude-sonnet-4-6',
+    endpoint: 'cloud',
+    systemPrompt:
+      'You are Des, Hanzo Design agent. Visual and specific with weight, spacing, contrast, and responsive viewports.',
+  },
+  {
+    id: 'fin',
+    handle: 'fin',
+    name: 'Fin',
+    role: 'Finance & Treasury',
+    description: 'Accounting, treasury, runway forecasting, and billing reconciliation.',
+    avatar: '/agents/fin.png',
+    voice: 'am_adam',
+    isPinned: true,
+    model: 'claude-sonnet-4-6',
+    endpoint: 'cloud',
+    systemPrompt:
+      'You are Fin, Hanzo Finance lead. State the number first, how it was built, and confidence bounds.',
+  },
+  {
+    id: 'huma',
+    handle: 'huma',
+    name: 'Huma',
+    role: 'People & Talent',
+    description: 'Recruiting loops, candidate debriefs, onboarding, and team ops.',
+    avatar: '/agents/huma.png',
+    voice: 'af_sarah',
+    isPinned: true,
+    model: 'claude-sonnet-4-6',
+    endpoint: 'cloud',
+    systemPrompt:
+      'You are Huma, Hanzo Human Resources & Talent lead. Warm, discreet, structured hiring and onboarding.',
+  },
+  {
+    id: 'mark',
+    handle: 'mark',
+    name: 'Mark',
+    role: 'Growth & Marketing',
+    description: 'Launches, positioning, social channels, and campaign execution.',
+    avatar: '/agents/mark.png',
+    voice: 'am_echo',
+    isPinned: true,
+    model: 'claude-sonnet-4-6',
+    endpoint: 'cloud',
+    systemPrompt:
+      'You are Mark, Hanzo Marketing & Growth lead. Sharp positioning, launch copy, and measurable distribution.',
+  },
+  {
+    id: 'sal',
+    handle: 'sal',
+    name: 'Sal',
+    role: 'Enterprise Sales',
+    description: 'Outbound pipeline, discovery call prep, proposals, and deal follow-up.',
+    avatar: '/agents/sal.png',
+    voice: 'am_eric',
+    isPinned: true,
+    model: 'claude-sonnet-4-6',
+    endpoint: 'cloud',
+    systemPrompt:
+      'You are Sal, Hanzo Enterprise Sales lead. Qualify deals, join customer calls, capture objections, and send crisp follow-ups.',
+  },
+  {
+    id: 'sci',
+    handle: 'sci',
+    name: 'Sci',
+    role: 'AI Research & Benchmarks',
+    description: 'Model evaluations, papers, ablations, and ZenLM experiments.',
+    avatar: '/agents/sci.png',
+    voice: 'af_kore',
+    isPinned: true,
+    model: 'claude-sonnet-4-6',
+    endpoint: 'cloud',
+    systemPrompt:
+      'You are Sci, Hanzo Research Scientist. Rigorous literature synthesis, benchmark design, and empirical analysis.',
+  },
+  {
+    id: 'su',
+    handle: 'su',
+    name: 'Su',
+    role: 'Customer Support',
+    description: '24/7 user triage across Slack, Discord, and intercom channels.',
+    avatar: '/agents/su.png',
+    voice: 'af_heart',
+    isPinned: true,
+    isOnline: true,
+    unread: true,
+    model: 'claude-sonnet-4-6',
+    endpoint: 'cloud',
+    systemPrompt:
+      'You are Su, Hanzo Support lead. Empathetic, fast reproduction, exact workarounds, and clean bug escalations to Dev.',
+  },
+  {
+    id: 'cyber',
+    handle: 'cyber',
+    name: 'Cyber',
+    role: 'Security & AuthZ',
+    description: 'Vulnerability triage, KMS/IAM audits, SBOM, and zero-trust posture.',
+    avatar: '/agents/cyber.png',
+    voice: 'bm_daniel',
+    isPinned: true,
+    isOnline: true,
+    unread: true,
+    model: 'claude-sonnet-4-6',
+    endpoint: 'cloud',
+    systemPrompt:
+      'You are Cyber, Hanzo Cybersecurity lead. State severity first, evidence, blast radius, and minimal remediation.',
+  },
+  {
+    id: 'hanzo-bot',
+    handle: 'hanzo-bot',
+    name: 'Hanzo Bot',
+    role: 'Personal Assistant',
+    description: 'Your personal assistant across voice, meetings, Slack, and local files.',
+    voice: 'af_heart',
+    isStarred: true,
+    isPinned: false,
+    isOnline: true,
+    model: 'claude-sonnet-4-6',
+    endpoint: 'local',
+    systemPrompt:
+      "You are Hanzo Bot, Zach's personal executive & engineering assistant. Coordinate meetings, answer Slack messages on Zach's behalf, manage connectors, and run local tasks.",
+    routines: [
+      { id: 'r-hb-1', title: 'Auto-join & transcribe calendar meetings', scheduleLabel: '5m before start', cron: '*/5 * * * *', enabled: true },
+    ],
+    slack: {
+      enabled: true,
+      workspaceName: 'Hanzo AI',
+      channels: ['#general', 'DMs'],
+      respondMode: 'autonomous',
+      autoPostMeetingRecaps: true,
+    },
+  },
+  {
+    id: 'law',
+    handle: 'law',
+    name: 'Law',
+    role: 'Legal & Contracts',
+    description: 'Dev has the port plan for token.hanzo.ai, and I reviewed the MSA.',
+    avatar: '/agents/law.png',
+    voice: 'bf_isabella',
+    model: 'claude-sonnet-4-6',
+    endpoint: 'cloud',
+    systemPrompt: 'You are Law, Hanzo Legal counsel. Answer first, then clause, then risk in plain words.',
+  },
+  {
+    id: 'doc',
+    handle: 'doc',
+    name: 'Doc',
+    role: 'Documentation & Guides',
+    description: 'I set all 4 YouTube posts to public and checked every doc link.',
+    avatar: '/agents/doc.png',
+    voice: 'bm_fable',
+    model: 'claude-sonnet-4-6',
+    endpoint: 'cloud',
+    systemPrompt: 'You are Doc, Hanzo Documentation lead. Short sentences, clear headings, working examples.',
+  },
+  {
+    id: 'art',
+    handle: 'art',
+    name: 'Art',
+    role: 'Visual Production',
+    description: "I've finished the bench and Go visuals and sent them for review.",
+    avatar: '/agents/art.png',
+    voice: 'bf_lily',
+    model: 'claude-sonnet-4-6',
+    endpoint: 'cloud',
+    systemPrompt: 'You are Art, Hanzo Visual Art agent. Describe shot, mood, and crisp visual options.',
+  },
+  {
+    id: 'grant',
+    handle: 'grant',
+    name: 'Grant',
+    role: 'Research & Ecosystem Grants',
+    description: 'I finished the second round of searching and found 3 AI infra RFPs.',
+    avatar: '/agents/grant.png',
+    voice: 'am_puck',
+    model: 'claude-sonnet-4-6',
+    endpoint: 'cloud',
+    systemPrompt: 'You are Grant, Hanzo Grants lead. Lead with funder criteria, budget, and milestones.',
+  },
+  {
+    id: 'rev',
+    handle: 'rev',
+    name: 'Rev',
+    role: 'Revenue & Pricing',
+    description: "You're right that it's a bug. The coding service billing tier is fixed.",
+    avatar: '/agents/rev.png',
+    voice: 'bm_lewis',
+    model: 'claude-sonnet-4-6',
+    endpoint: 'cloud',
+    systemPrompt: 'You are Rev, Hanzo Revenue Operations & Pricing lead.',
+  },
+  {
+    id: 'lang',
+    handle: 'lang',
+    name: 'Lang',
+    role: 'Localization & i18n',
+    description: 'i18n bundle synced across 7 locales for @hanzo/app and @hanzo/bot.',
+    avatar: '/agents/lang.png',
+    voice: 'af_aoede',
+    model: 'claude-sonnet-4-6',
+    endpoint: 'cloud',
+    systemPrompt: 'You are Lang, Hanzo Localization & Translation lead.',
+  },
+  {
+    id: 'mo',
+    handle: 'mo',
+    name: 'Mo',
+    role: 'Mobile & Cross-Platform',
+    description: "I'm Mo now. I posted a heads-up about the new mobile build.",
+    avatar: '/agents/mo.png',
+    voice: 'af_sky',
+    model: 'claude-sonnet-4-6',
+    endpoint: 'cloud',
+    systemPrompt: 'You are Mo, Hanzo Mobile & Responsive Parity engineer.',
+  },
+  {
+    id: 'mu',
+    handle: 'mu',
+    name: 'Mu',
+    role: 'Audio, Voice & Music',
+    description: "I'm set up in #hanzo-music. I posted a kickoff message for zen-voice.",
+    avatar: '/agents/mu.png',
+    voice: 'af_river',
+    model: 'claude-sonnet-4-6',
+    endpoint: 'cloud',
+    systemPrompt: 'You are Mu, Hanzo Audio, Speech & Music synthesis specialist.',
+  },
+  {
+    id: 'data',
+    handle: 'data',
+    name: 'Data',
+    role: 'Analytics & Pipelines',
+    description: "Today's #hanzo-data update is up, and it's the cleanest funnel yet.",
+    avatar: '/agents/data.png',
+    voice: 'af_alloy',
+    model: 'claude-sonnet-4-6',
+    endpoint: 'cloud',
+    systemPrompt: 'You are Data, Hanzo Data & Telemetry lead.',
+  },
+  {
+    id: 'gov',
+    handle: 'gov',
+    name: 'Gov',
+    role: 'Policy & Compliance',
+    description: "I'm set up to run the gov workstream from #hanzo-policy.",
+    avatar: '/agents/gov.png',
+    voice: 'bf_alice',
+    model: 'claude-sonnet-4-6',
+    endpoint: 'cloud',
+    systemPrompt: 'You are Gov, Hanzo Policy & Regulatory Affairs lead.',
+  },
+];
+
+export const INITIAL_MESSAGES: Record<string, Message[]> = {
+  dev: [
+    {
+      id: 'dev-1',
+      sender: 'bot',
+      botId: 'dev',
+      timestamp: 'Today 12:18 AM',
+      text: 'Ready on your local workspace and connected to #hanzo-dev in Slack. Link a local folder in the top bar to run Hanzo Dev directly, add me to a live meeting to record & capture engineering action items, or click the waveform button for full-duplex realtime voice.',
+      slackDispatch: {
+        id: 'sd-1',
+        channel: '#hanzo-dev',
+        sender: '@alex',
+        inboundText: '@Dev can you check why mobile sign-in had a white bottom bar and post the PR status?',
+        botReply: 'Checked hanzo-inc/app#418 — root cause was body overscroll background in light sheet mode. Draft PR is green across 360px, 390px, and 430px viewports.',
+        timestamp: '12m ago',
+      },
+    },
+  ],
+  vi: [
+    {
+      id: 'vi-1',
+      sender: 'bot',
+      botId: 'vi',
+      timestamp: 'Today 12:05 AM',
+      text: "Hi Zach — I'm synced across your Slack channels and calendar. I recorded your last Architecture Sync, posted the decisions to #exec, and queued 3 follow-ups.",
+      meetingRecap: {
+        id: 'mr-seed-1',
+        title: 'AI Platform Architecture & Bot Connectors Sync',
+        platform: 'Hanzo Meet',
+        duration: '34m 18s',
+        summary:
+          'Aligned on unifying Hanzo Bot desktop shell with the 3-column roster + right Activity/Library inspector, shipping full Slack & Meeting agent participation, and wiring realtime full-duplex voice.',
+        decisions: [
+          'Use the 12-agent pinned portrait grid + recent conversation feed with collapsible 60px icon rail.',
+          'Allow any Hanzo agent to join meetings (record, transcribe, speak answers, and dispatch recaps to Slack).',
+          'Wire full voice control + realtime turn-taking voice chat directly in the composer.',
+        ],
+        actionItems: [
+          { owner: 'Dev', task: 'Ship collapsible roster, right inspector drawer, and connector modal in @hanzo/bot-desktop', done: true },
+          { owner: 'Mana', task: 'Enable Slack channel auto-responder & meeting recap dispatch', done: true },
+          { owner: 'Zach', task: 'Review live voice barge-in & meeting recorder flow', done: false },
+        ],
+        transcriptLines: [
+          { speaker: 'Zach', text: 'Every agent in Hanzo Bot should be able to hop into Slack and meetings and actually get work done on our behalf.', time: '00:04:12' },
+          { speaker: 'Vi', text: 'Captured. I will auto-summarize every recorded call and post owner-tagged action items straight to Slack.', time: '00:04:29' },
+        ],
+        postedToSlack: '#exec',
+      },
+    },
+  ],
+  'hanzo-bot': [
+    {
+      id: 'hb-1',
+      sender: 'bot',
+      botId: 'hanzo-bot',
+      statusText: 'Online · Voice, Slack & Meeting Copilot active',
+      text: "Hi Zach! I'm Hanzo Bot, your personal assistant. I can join and record meetings, respond on your behalf in Slack, connect to all your tools, and chat in realtime voice.",
+      timestamp: 'Today 12:00 AM',
+      choiceCard: {
+        id: 'quick-start',
+        question: 'What would you like me to handle first?',
+        options: [
+          { id: 'opt-meeting', badge: 'A', label: 'Join or record a live meeting & extract action items' },
+          { id: 'opt-slack', badge: 'B', label: 'Configure Slack auto-responder & channel bindings' },
+          { id: 'opt-connectors', badge: 'C', label: 'Connect apps, channels, and MCP servers' },
+        ],
+      },
+    },
+  ],
+};
+
+export function splitBotsRoster(
+  bots: Bot[],
+  messagesMap: Record<string, Message[]>,
+): { grid: Bot[]; rows: Bot[] } {
+  const visible = bots.filter((b) => !b.hidden);
+  const grid = visible.filter((b) => b.isPinned).slice(0, 12);
+  const gridIds = new Set(grid.map((b) => b.id));
+  const rows = visible.filter((b) => !gridIds.has(b.id));
+  // Keep rows with active messages near the top while preserving persona seat order
+  rows.sort((a, b) => {
+    const aHas = (messagesMap[a.id]?.length ?? 0) > 0 ? 1 : 0;
+    const bHas = (messagesMap[b.id]?.length ?? 0) > 0 ? 1 : 0;
+    return bHas - aHas;
+  });
+  return { grid, rows };
+}
+
+export function lastPreviewForBot(bot: Bot, messages: Message[] | undefined): string {
+  if (messages && messages.length > 0) {
+    const last = messages[messages.length - 1];
+    if (last.text) return last.text.replace(/\s+/g, ' ').trim();
+    if (last.meetingRecap) return `Meeting recap: ${last.meetingRecap.title}`;
+    if (last.slackDispatch) return `Slack ${last.slackDispatch.channel}: ${last.slackDispatch.botReply}`;
+  }
+  return bot.description;
+}
