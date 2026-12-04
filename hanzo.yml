@@ -13,12 +13,9 @@
 # which identity receives an image is a decision for the consumer, not for a
 # build lane.
 #
-# THESE FOUR, AND ONLY THESE FOUR. The npm package has release.yml. The bot and
-# bot-cloud images have no lane: their buildx lanes (deploy.yml, cloud.yml) are
-# gone, and the bot Dockerfile needs dist/control-ui assembled before it builds,
-# which the build door does not do. The box recipes are the ones with no lane at
-# all — which is why no box image has ever existed anywhere in the org — so this
-# is the whole list, not a start on one.
+# The npm package has release.yml. The gateway image (`bot`, last entry) builds
+# here too, without the admin SPA, as the gateway has always run; bot-cloud has
+# no lane.
 #
 # hanzoai/ci's image lane has no `target:` field — it runs
 # `docker buildx build -f "$df" "$ctx"`, which builds the LAST stage. So
@@ -155,6 +152,18 @@ images:
     tag-suffix: admin
     platforms: [linux/amd64, linux/arm64]
     args: { STAGE: admin }
+
+  # The gateway, ghcr.io/hanzoai/bot, which universe pins for bot-gateway. Its
+  # number is package.json's (the npm release), not the sandbox's. The door
+  # builds from git, where dist/control-ui does not exist, so the admin-SPA
+  # assertion is off; the running gateway has never carried that SPA.
+  - name: bot
+    context: .
+    dockerfile: Dockerfile
+    repo: ghcr.io/hanzoai/bot
+    version: "package.json:jq -r .version package.json"
+    platforms: [linux/amd64]
+    args: { REQUIRE_ADMIN_UI: "0" }
 
 # The gate for THIS lane, and deliberately not a second copy of ci.yml.
 #
