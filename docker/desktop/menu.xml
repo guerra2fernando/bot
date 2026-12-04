@@ -21,8 +21,11 @@
   <item label="Terminal">
     <action name="Execute"><execute>x-terminal-emulator</execute></action>
   </item>
-  <item label="Browser">
+  <item label="Chrome">
     <action name="Execute"><execute>chromium</execute></action>
+  </item>
+  <item label="Docs">
+    <action name="Execute"><execute>abiword</execute></action>
   </item>
   <separator />
   <item label="Restart window manager">

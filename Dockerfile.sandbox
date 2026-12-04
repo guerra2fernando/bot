@@ -865,6 +865,7 @@ USER root
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends \
+    abiword \
     dbus-x11 \
     fonts-dejavu-core \
     fonts-liberation \
@@ -872,9 +873,11 @@ RUN apt-get update \
     hsetroot \
     novnc \
     openbox \
+    papirus-icon-theme \
     scrot \
     tigervnc-common \
     tigervnc-scraping-server \
+    tint2 \
     websockify \
     x11-utils \
     x11-xserver-utils \
@@ -890,12 +893,16 @@ RUN apt-get update \
 # the x-terminal-emulator alternative, and until something registers that
 # alternative the entry runs nothing.
 #
-#   xterm    registers it, and is the terminal the screen opens. It draws
+#   xterm    registers it, and is the terminal the dock and menu open. It draws
 #            through plain X11, so it renders on a software Xvfb where a
 #            GPU-accelerated terminal has no GL context to ask for.
 #   hsetroot paints the root window. The alternative in x11-xserver-utils,
 #            xsetroot, paints one flat colour; a gradient is the whole
 #            difference between a background and an unlit screen.
+#   tint2    draws the simple bottom dock (Terminal, Chrome, Docs) so the
+#            desktop boots clean without auto-opening a terminal window.
+#   abiword  provides a fast, lightweight word processor (Docs) alongside
+#            Terminal and Chrome.
 #
 # Onyx is openbox's own dark theme, shipped in the openbox package, so the
 # window decorations match what is behind them without carrying a theme of our
@@ -906,11 +913,18 @@ RUN apt-get update \
 #
 # The stock menu names x-www-browser, obconf and a /Debian submenu built from a
 # file no minimal install carries, so three of its entries run nothing and
-# openbox logs a missing-menu error at every boot. Ours names the two programs
+# openbox logs a missing-menu error at every boot. Ours names the programs
 # that are here, and the asserts below are what keep that true.
 COPY docker/desktop/Xresources /etc/X11/Xresources/sandbox
+COPY docker/desktop/fonts/ /usr/local/share/fonts/zen/
 COPY docker/desktop/menu.xml /etc/xdg/openbox/menu.xml
+COPY docker/desktop/tint2rc /etc/xdg/tint2/tint2rc
 RUN set -eux; \
+    fc-cache -f /usr/local/share/fonts/zen || true; \
+    mkdir -p /usr/share/applications; \
+    printf '[Desktop Entry]\nType=Application\nName=Terminal\nComment=Open a shell\nExec=x-terminal-emulator\nIcon=utilities-terminal\nTerminal=false\nCategories=System;TerminalEmulator;\n' > /usr/share/applications/hanzo-terminal.desktop; \
+    printf '[Desktop Entry]\nType=Application\nName=Chrome\nComment=Browse the web\nExec=chromium --no-sandbox --enable-features=WebMCP\nIcon=chromium\nTerminal=false\nCategories=Network;WebBrowser;\n' > /usr/share/applications/hanzo-chrome.desktop; \
+    printf '[Desktop Entry]\nType=Application\nName=Docs\nComment=Word processor and documents\nExec=abiword\nIcon=abiword\nTerminal=false\nCategories=Office;WordProcessor;\n' > /usr/share/applications/hanzo-docs.desktop; \
     sed -i 's|<name>Clearlooks</name>|<name>Onyx</name>|' /etc/xdg/openbox/rc.xml; \
     grep -q '<name>Onyx</name>' /etc/xdg/openbox/rc.xml; \
     [ -d /usr/share/themes/Onyx/openbox-3 ]; \
@@ -930,15 +944,60 @@ RUN set -eux; \
 # browser on that stream. It is installed at the bottom of the chain for every
 # class, so a package list somebody trims one day would take the desktop's only
 # way out with it and nothing else in this image would notice.
-RUN set -eux; for b in Xvfb openbox X0tigervnc socat xdpyinfo xterm hsetroot xrdb; do command -v "$b"; done
+RUN set -eux; for b in Xvfb openbox X0tigervnc socat xdpyinfo xterm hsetroot xrdb tint2 abiword; do command -v "$b"; done
 
 # THE BROWSER IS NOT INSTALLED HERE — it is in `exec`, at the bottom of the
 # chain, so `dev` has one too. What this stage adds is a SCREEN for it: with
 # DISPLAY set, the same chromium launches headful into a real window that can be
 # clicked, screenshotted and watched over VNC. Headless and headful are one
 # browser and one install; the difference is whether an X server exists.
+ARG TARGETARCH
 COPY scripts/sandbox-desktop.sh /usr/local/bin/sandbox-desktop
-RUN chmod 0755 /usr/local/bin/sandbox-desktop
+RUN set -eux; \
+    chmod 0755 /usr/local/bin/sandbox-desktop; \
+    mkdir -p /etc/chromium/policies/managed /etc/opt/chrome/policies/managed /usr/share/chromium/extensions /opt/hanzo/extensions; \
+    cat > /etc/chromium/policies/managed/hanzo-extensions.json <<'EOF'
+{
+  "ExtensionInstallForcelist": [
+    "aeblfdkhhhdcdjpifhhbdiojplfjncoa;https://clients2.google.com/service/update2/crx",
+    "hdokiejnpimakedhajhdlcegeplioahd;https://clients2.google.com/service/update2/crx",
+    "biingenefmanpecedoafkfajbnlgdmbl;https://clients2.google.com/service/update2/crx"
+  ],
+  "PasswordManagerEnabled": false
+}
+EOF
+    cp /etc/chromium/policies/managed/hanzo-extensions.json /etc/opt/chrome/policies/managed/hanzo-extensions.json; \
+    TARGETARCH="${TARGETARCH:-amd64}" python3 -c '
+import urllib.request, json, zipfile, io, os
+tarch = os.environ.get("TARGETARCH", "amd64")
+crx_arch = "arm64" if tarch == "arm64" else "x64"
+nacl_arch = "arm" if tarch == "arm64" else "x86-64"
+for name, ext_id in [("1password", "aeblfdkhhhdcdjpifhhbdiojplfjncoa"), ("lastpass", "hdokiejnpimakedhajhdlcegeplioahd"), ("hanzo-extension", "biingenefmanpecedoafkfajbnlgdmbl")]:
+    try:
+        body = json.dumps({
+          "request": {
+            "@os": "linux", "@updater": "chromiumcrx", "acceptformat": "crx3",
+            "arch": crx_arch, "nacl_arch": nacl_arch,
+            "app": [{"appid": ext_id, "updatecheck": {}, "version": "0.0.0.0", "installsource": "ondemand"}],
+            "prodversion": "156.0.8078.79", "protocol": "3.1"
+          }
+        }).encode()
+        req = urllib.request.Request("https://update.googleapis.com/service/update2/json", data=body, headers={"Content-Type": "application/json"})
+        raw = urllib.request.urlopen(req, timeout=20).read().decode()
+        if raw.startswith(")]}\x27"): raw = raw[4:]
+        urls = json.loads(raw)["response"]["app"][0]["updatecheck"]["urls"]["url"]
+        crx_url = [u["codebase"] for u in urls if u["codebase"].startswith("https://")][0]
+        data = urllib.request.urlopen(crx_url, timeout=30).read()
+        idx = data.find(b"PK\x03\x04")
+        dest = f"/opt/hanzo/extensions/{name}"
+        os.makedirs(dest, exist_ok=True)
+        with zipfile.ZipFile(io.BytesIO(data[idx:])) as zf:
+            zf.extractall(dest)
+        print(f"Unpacked {name} ({ext_id}) to {dest}")
+    except Exception as e:
+        print(f"Policy fallback for {name}: {e}")
+'; \
+    chown -R sandbox:sandbox /opt/hanzo/extensions
 
 USER sandbox
 WORKDIR /work
@@ -1058,6 +1117,28 @@ WORKDIR /work
 # The screen, then the phone. One argument, and everything the desktop class
 # does still happens exactly once.
 CMD ["sandbox-desktop", "avd"]
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# browser — persistent sandboxed Chromium on the desktop display with DevTools
+# on 127.0.0.1:9222, persistent profile in /work/.browser (survives pause/resume),
+# and 1Password, LastPass, and Hanzo AI Browser Extension installed by default.
+# ─────────────────────────────────────────────────────────────────────────────
+FROM desktop AS browser
+
+USER root
+COPY scripts/browser.sh /usr/local/bin/browser
+RUN set -eux; \
+    chmod 0755 /usr/local/bin/browser; \
+    ln -sf /usr/local/bin/browser /usr/local/bin/hanzo-browser; \
+    command -v browser hanzo-browser chromium
+
+USER sandbox
+WORKDIR /work
+
+# The screen, then the persistent browser on it.
+CMD ["sandbox-desktop", "browser"]
+
 
 
 # ─────────────────────────────────────────────────────────────────────────────

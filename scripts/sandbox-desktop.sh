@@ -110,21 +110,24 @@ fi
 # a class adds is argv. That also keeps the promise the other classes make: the
 # argument runs INSTEAD of the sleep, so there is still exactly one process this
 # container waits on, and the pod still ends when it does.
+# Start the bottom dock (Terminal, Chrome, Docs) so the desktop boots clean
+# with a simple dock instead of an auto-opened terminal window.
+if command -v tint2 >/dev/null 2>&1 && [ -f /etc/xdg/tint2/tint2rc ]; then
+  tint2 -c /etc/xdg/tint2/tint2rc >/dev/null 2>&1 &
+  log "dock up (tint2)"
+fi
+
 if [ "$#" -gt 0 ]; then
   log "running $*"
   exec "$@"
 fi
 
-# NOTHING ELSE IS GOING TO BE ON THIS SCREEN, so put a terminal on it. A class
-# that brought its own program has already taken the branch above; this is the
-# plain desktop, and a plain desktop with an empty root asks the person who
-# opened it to already know openbox's menu is on the right mouse button.
-#
-# BACKGROUND, and that is the difference between a desktop and a program with a
-# display: the line below is the one process this container waits on, so a
-# terminal started there would end the pod the first time it was closed. xterm
-# runs the user's own shell — the configured zsh this image builds.
-xterm -geometry 104x30+48+40 &
+# Do not auto-open a terminal window on desktop boot unless explicitly requested
+# via SANDBOX_AUTO_TERMINAL=1. The bottom dock provides one-click access to
+# Terminal, Chrome, and Docs (AbiWord).
+if [ "${SANDBOX_AUTO_TERMINAL:-0}" = "1" ]; then
+  xterm -geometry 104x30+48+40 &
+fi
 
 # The pod's command, same as every other class.
 #

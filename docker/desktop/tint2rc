@@ -1,0 +1,103 @@
+# Simple centered bottom dock for Hanzo Sandbox Desktop
+# Launchers: Terminal (xterm), Chrome (chromium), Docs (abiword)
+
+#-------------------------------------
+# Backgrounds
+# Background 1: Dock pill
+rounded = 14
+border_width = 1
+border_sides = TBLR
+border_content_tint_weight = 0
+background_content_tint_weight = 0
+background_color = #14171f 88
+border_color = #ffffff 18
+background_color_hover = #1e2330 92
+border_color_hover = #ffffff 28
+background_color_pressed = #252b3b 95
+border_color_pressed = #ffffff 35
+
+# Background 2: Active task
+rounded = 10
+border_width = 1
+border_sides = TBLR
+background_color = #252b3b 90
+border_color = #5b8cff 60
+background_color_hover = #2d3548 95
+border_color_hover = #5b8cff 80
+
+# Background 3: Normal task
+rounded = 10
+border_width = 0
+border_sides = TBLR
+background_color = #1a1e29 60
+border_color = #ffffff 10
+background_color_hover = #252b3b 80
+border_color_hover = #ffffff 20
+
+#-------------------------------------
+# Panel
+panel_items = LT
+panel_size = 0 52
+panel_margin = 0 10
+panel_padding = 10 6 8
+panel_background_id = 1
+wm_menu = 1
+panel_dock = 0
+panel_pivot_struts = 0
+panel_position = bottom center horizontal
+panel_layer = top
+panel_monitor = all
+panel_shrink = 1
+autohide = 0
+strut_policy = follow_size
+panel_window_name = tint2
+
+#-------------------------------------
+# Taskbar
+taskbar_mode = single_desktop
+taskbar_hide_if_empty = 1
+taskbar_padding = 4 0 6
+taskbar_background_id = 0
+taskbar_active_background_id = 0
+taskbar_name = 0
+taskbar_hide_inactive_tasks = 0
+taskbar_hide_different_monitor = 0
+taskbar_hide_different_desktop = 0
+taskbar_always_show_all_desktop_tasks = 0
+taskbar_distribute_size = 0
+taskbar_sort_order = none
+task_align = center
+
+#-------------------------------------
+# Task
+task_text = 1
+task_icon = 1
+task_centered = 1
+urgent_nb_of_blink = 3
+task_maximum_size = 140 40
+task_padding = 8 4 6
+task_font = DejaVu Sans 9
+task_tooltip = 1
+task_thumbnail = 0
+task_font_color = #c8ccd4 100
+task_Active_font_color = #ffffff 100
+task_background_id = 3
+task_active_background_id = 2
+mouse_left = toggle_iconify
+mouse_middle = close
+mouse_right = none
+
+#-------------------------------------
+# Launcher (Simple Dock: Terminal, Chrome, Docs)
+launcher_padding = 6 2 10
+launcher_background_id = 0
+launcher_icon_background_id = 0
+launcher_icon_size = 36
+launcher_icon_asb = 100 0 0
+launcher_icon_theme = Papirus-Dark
+launcher_icon_theme_override = 1
+startup_notifications = 0
+launcher_tooltip = 1
+launcher_item_app = /usr/share/applications/hanzo-terminal.desktop
+launcher_item_app = /usr/share/applications/hanzo-chrome.desktop
+launcher_item_app = /usr/share/applications/hanzo-docs.desktop

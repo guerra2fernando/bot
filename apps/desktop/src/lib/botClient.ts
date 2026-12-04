@@ -18,39 +18,59 @@ export class BotClient {
     history: Message[],
     workspacePath?: string
   ): Promise<{ text: string; filesChanged?: string[] }> {
-    const targetUrl =
-      bot.endpoint === 'local' ? this.localBaseUrl : this.cloudBaseUrl;
+    const token =
+      typeof window !== 'undefined'
+        ? window.localStorage.getItem('hanzo_iam_access_token')
+        : null;
+    const candidates =
+      bot.endpoint === 'local'
+        ? [
+            'http://127.0.0.1:36900/v1/chat/completions',
+            `${this.localBaseUrl}/v1/chat/completions`,
+          ]
+        : [
+            token
+              ? `${this.cloudBaseUrl}/v1/chat/completions`
+              : `${this.cloudBaseUrl}/v1/chat/public`,
+            'http://127.0.0.1:36900/v1/chat/completions',
+          ];
 
-    try {
-      const response = await fetch(`${targetUrl}/v1/chat/completions`, {
-        method: 'POST',
-        headers: {
+    for (const url of candidates) {
+      try {
+        const headers: Record<string, string> = {
           'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model: bot.model,
-          messages: [
-            { role: 'system', content: bot.systemPrompt },
-            ...history.map((m) => ({
-              role: m.sender === 'user' ? 'user' : 'assistant',
-              content: m.text,
-            })),
-            { role: 'user', content: userText },
-          ],
-          workspace: workspacePath,
-        }),
-      });
+        };
+        if (token && url.startsWith(this.cloudBaseUrl)) {
+          headers['Authorization'] = `Bearer ${token}`;
+        }
+        const response = await fetch(url, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            model: bot.model,
+            messages: [
+              { role: 'system', content: bot.systemPrompt },
+              ...history.map((m) => ({
+                role: m.sender === 'user' ? 'user' : 'assistant',
+                content: m.text,
+              })),
+              { role: 'user', content: userText },
+            ],
+            workspace: workspacePath,
+          }),
+        });
 
-      if (response.ok) {
-        const data = await response.json();
-        const text =
-          data.choices?.[0]?.message?.content ||
-          data.text ||
-          'Done.';
-        return { text };
+        if (response.ok) {
+          const data = await response.json();
+          const text =
+            data.choices?.[0]?.message?.content ||
+            data.text ||
+            'Done.';
+          return { text };
+        }
+      } catch {
+        // Try next candidate
       }
-    } catch {
-      // Local daemon or cloud endpoint not responding; fallback to intelligent built-in assistant responses
     }
 
     // Interactive fallback responses matching personal assistant persona

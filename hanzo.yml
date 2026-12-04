@@ -124,6 +124,14 @@ images:
     platforms: [linux/amd64, linux/arm64]
     args: { STAGE: desktop }
 
+  - name: sandbox-browser
+    context: .
+    dockerfile: Dockerfile.sandbox
+    repo: ghcr.io/hanzoai/sandbox
+    tag-suffix: browser
+    platforms: [linux/amd64, linux/arm64]
+    args: { STAGE: browser }
+
   # android is the one entry whose `platforms:` is the IMAGE's limit rather than
   # the fleet's — Google publishes no linux-aarch64 emulator, so this stage could
   # not be built for arm64 even on a cluster that wanted it.

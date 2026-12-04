@@ -108,6 +108,12 @@ export function Composer({
           </button>
         )}
       </form>
+      <div className="flex items-center justify-between px-3 pt-1.5 text-[11px] text-gray-500">
+        <span>Local &amp; Cloud AI · Continue without login supported</span>
+        <span data-slot="composer-usage" className="hover:text-gray-300 cursor-pointer">
+          Usage · Free / Local AI
+        </span>
+      </div>
     </div>
   );
 }

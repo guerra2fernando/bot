@@ -95,17 +95,74 @@ export function Sidebar({
         </div>
       </div>
 
-      {/* Bottom Profile and Connect apps */}
-      <div className="flex items-center gap-2 pt-3 border-t border-[#181818]">
-        {/* User profile avatar badge */}
-        <div className="w-8 h-8 rounded-full bg-[#185adb] text-white flex items-center justify-center font-semibold text-sm shrink-0 shadow-inner">
-          Z
-        </div>
+      {/* Bottom Profile / Logged-out Auth and Connect apps */}
+      <div className="flex flex-col gap-2 pt-3 border-t border-[#181818]">
+        {(() => {
+          const token =
+            typeof window !== 'undefined'
+              ? window.localStorage.getItem('hanzo_iam_access_token')
+              : null;
+          const email =
+            typeof window !== 'undefined'
+              ? window.localStorage.getItem('hanzo_iam_email')
+              : null;
+          if (!token) {
+            return (
+              <div className="flex flex-col gap-1.5 pb-1" data-slot="anon-auth-footer">
+                <div className="text-[11px] font-semibold text-gray-200 px-1">
+                  Get responses tailored to you
+                </div>
+                <div className="text-[10px] text-gray-400 px-1 leading-tight">
+                  Log in to sync memory, preferences, and 30-day usage across devices.
+                </div>
+                <div className="flex items-center gap-1.5 pt-1">
+                  <button
+                    type="button"
+                    data-slot="anon-login"
+                    onClick={() => window.open('https://hanzo.ai/login?app=bot', '_blank', 'noopener,noreferrer')}
+                    className="flex-1 h-7 rounded-full bg-white text-black text-[11px] font-semibold hover:bg-gray-200 transition-colors"
+                  >
+                    Log in
+                  </button>
+                  <button
+                    type="button"
+                    data-slot="anon-signup"
+                    onClick={() => window.open('https://hanzo.ai/signup?app=bot', '_blank', 'noopener,noreferrer')}
+                    className="flex-1 h-7 rounded-full bg-[#161616] text-gray-200 border border-[#2a2a2a] text-[11px] font-medium hover:bg-[#222222] transition-colors"
+                  >
+                    Sign up
+                  </button>
+                </div>
+              </div>
+            );
+          }
+          const initial = (email || 'H').charAt(0).toUpperCase();
+          return (
+            <div className="flex items-center justify-between px-1 pb-1">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-7 h-7 rounded-full bg-[#185adb] text-white flex items-center justify-center font-semibold text-xs shrink-0">
+                  {initial}
+                </div>
+                <span className="text-xs text-gray-200 truncate">{email || 'Signed in'}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  window.localStorage.removeItem('hanzo_iam_access_token');
+                  window.location.reload();
+                }}
+                className="text-[10px] text-gray-400 hover:text-white"
+              >
+                Log out
+              </button>
+            </div>
+          );
+        })()}
 
         {/* Connect apps pill button */}
         <button
           onClick={onOpenConnectApps}
-          className="flex-1 flex items-center justify-between px-2.5 py-1.5 rounded-full bg-[#161616] hover:bg-[#202020] border border-[#242424] text-xs text-gray-300 transition-colors shadow-sm"
+          className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-full bg-[#161616] hover:bg-[#202020] border border-[#242424] text-xs text-gray-300 transition-colors shadow-sm"
           title="Connect Google Workspace, Slack, Notion, and more"
         >
           <span className="truncate text-[11px] font-medium mr-1">Connect apps</span>
